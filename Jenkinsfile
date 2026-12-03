@@ -62,7 +62,7 @@ pipeline {
                 sh 'docker stop backend-app || true'
                 sh 'docker rm backend-app || true'
                 sh "docker pull ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
-                sh "docker run -d --name backend-app --network host ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+                sh "docker run -d --name backend-app --link mysql:mysql -p 8081:8080 ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
             }
         }
 
