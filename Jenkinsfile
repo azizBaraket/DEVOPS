@@ -5,21 +5,73 @@ pipeline {
         maven 'Maven'
     }
 
+    environment {
+        DOCKER_REGISTRY = "localhost:5000"
+        IMAGE_NAME      = "backend-app"
+        IMAGE_TAG       = "latest"
+        DOCKER_CREDS    = "docker-registry-creds"
+    }
+
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
-        stage('Compile') {
+
+        stage('Build & Test Maven') {
             steps {
                 dir('backend') {
                     withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
-                        sh 'mvn compile'
+                        sh 'mvn clean package -DskipTests' 
                     }
                 }
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                dir('backend') {
+                    sh "docker build -t ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} ."
+                }
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDS}", 
+                                                  passwordVariable: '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', 
+                                                  usernameVariable: 'docker')]) {
+                    sh "docker login ${DOCKER_REGISTRY} -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}"
+                    sh "docker push ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+                }
+            }
+        }
+
+        stage('Déploiement MySQL') {
+            steps {
+                sh 'docker stop mysql || true'
+                sh 'docker rm mysql || true'
+                sh 'docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
+                sh 'sleep 30' 
+            }
+        }
+
+        stage('Déploiement backend-app') {
+            steps {
+                sh 'docker stop backend-app || true'
+                sh 'docker rm backend-app || true'
+                sh "docker pull ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+                sh "docker run -d --name backend-app --network host ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+            }
+        }
+
+        stage('Vérification avec logs') {
+            steps {
+                sh 'docker ps'
+                sleep 15 
+                sh 'docker logs backend-app'
+            }
+        }
     }
 }
-
