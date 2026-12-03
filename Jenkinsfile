@@ -40,8 +40,8 @@ pipeline {
         stage('Docker Push') {
             steps {
                 withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDS}", 
-                                                  passwordVariable: 'DOCKER_PASSWORD ', 
-                                                  usernameVariable: 'DOCKER_USERNAME ')]) {
+                                                  passwordVariable: 'DOCKER_PASSWORD', 
+                                                  usernameVariable: 'DOCKER_USERNAME')]) {
                     sh "docker login ${DOCKER_REGISTRY} -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}"
                     sh "docker push ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
                 }
