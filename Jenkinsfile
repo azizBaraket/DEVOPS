@@ -23,7 +23,7 @@ pipeline {
             steps {
                 dir('backend') {
                     withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
-                        sh 'mvn clean package -DskipTests' 
+                        sh 'mvn clean package -DskipTests'
                     }
                 }
             }
@@ -32,7 +32,11 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('backend') {
-                    sh "docker build -t ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} ."
+                    // 1. On construit l'image avec le nom exact demandé : backend-app:latest
+                    sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
+                    
+                    // 2. On la tague pour pouvoir la pousser vers le registre privé
+                    sh "docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
                 }
             }
         }
