@@ -21,20 +21,28 @@ pipeline {
 
         stage('Build & Test Maven') {
             steps {
-                dir('backend') {
-                    withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
-                        sh 'mvn clean package -DskipTests'
-                    }
+                withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
+                    sh 'mvn clean package -DskipTests'
                 }
             }
         }
 
+       
+        stage('SonarQube Analysis') {
+            steps {
+                withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        sh "mvn clean verify -DskipTests org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.login=${SONAR_TOKEN} -Dsonar.host.url=http://localhost:9000"
+                    }
+                }
+            }
+        }
+       
+
         stage('Docker Build') {
             steps {
-                dir('backend') {
-                    sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
-                    sh "docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
-                }
+                sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
+                sh "docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
             }
         }
 
