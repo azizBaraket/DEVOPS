@@ -30,16 +30,16 @@ pipeline {
         }
 
         stage('SonarQube Analysis') {
-            steps {
-                dir('backend') {
-                    withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
-                        withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                            sh "mvn clean verify -DskipTests org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.login=${SONAR_TOKEN} -Dsonar.host.url=http://localhost:9000"
-                        }
-                    }
+    steps {
+        dir('backend') {
+            withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
+                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                    sh 'mvn clean verify -DskipTests org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar -Dsonar.host.url=http://localhost:9000'
                 }
             }
         }
+    }
+}
 
         stage('Docker Build') {
             steps {
