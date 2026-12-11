@@ -21,16 +21,20 @@ pipeline {
 
         stage('Build & Test Maven') {
             steps {
-                withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
-                    sh 'mvn clean package -DskipTests'
+                dir('backend') {
+                    withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
+                        sh 'mvn clean package -DskipTests'
+                    }
                 }
             }
         }
 
         stage('Docker Build') {
             steps {
-                sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
-                sh "docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+                dir('backend') {
+                    sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
+                    sh "docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+                }
             }
         }
 
@@ -50,7 +54,7 @@ pipeline {
                 sh 'docker stop mysql || true'
                 sh 'docker rm mysql || true'
                 sh 'docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
-                sh 'sleep 30' 
+                sh 'sleep 30'
             }
         }
 
@@ -66,7 +70,7 @@ pipeline {
         stage('Vérification avec logs') {
             steps {
                 sh 'docker ps'
-                sleep 15 
+                sleep 15
                 sh 'docker logs backend-app'
             }
         }
