@@ -23,23 +23,28 @@ pipeline {
             steps {
                 dir('backend') {
                     withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
-                        sh 'mvn clean package -DskipTests'
+                        sh 'mvn clean verify'
                     }
+                }
+            }
+            post {
+                always {
+                    junit 'backend/target/surefire-reports/*.xml'
                 }
             }
         }
 
         stage('SonarQube Analysis') {
-    steps {
-        dir('backend') {
-            withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
-                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                    sh 'mvn clean verify -DskipTests org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar -Dsonar.host.url=http://localhost:9000'
+            steps {
+                dir('backend') {
+                    withEnv(['JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64']) {
+                        withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                            sh 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar -Dsonar.host.url=http://localhost:9000'
+                        }
+                    }
                 }
             }
         }
-    }
-}
 
         stage('Docker Build') {
             steps {
@@ -52,8 +57,8 @@ pipeline {
 
         stage('Docker Push') {
             steps {
-                withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDS}", 
-                                                  passwordVariable: 'DOCKER_PASSWORD', 
+                withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDS}",
+                                                  passwordVariable: 'DOCKER_PASSWORD',
                                                   usernameVariable: 'DOCKER_USERNAME')]) {
                     sh "docker login ${DOCKER_REGISTRY} -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}"
                     sh "docker push ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
